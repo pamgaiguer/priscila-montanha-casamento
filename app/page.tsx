@@ -76,6 +76,13 @@ export default function Home() {
   const practicalGifts = orderedGifts.filter((gift) => isRealGift(gift.id) && !isTestGift(gift.id));
   const playfulGifts = orderedGifts.filter((gift) => !isRealGift(gift.id) || isTestGift(gift.id));
   const startCheckout = async () => {
+    if (checkoutLoading) return;
+    const paymentWindow = window.open("about:blank", "_blank");
+    if (!paymentWindow) {
+      setCheckoutError("Permita a abertura de pop-ups para continuar com o pagamento.");
+      return;
+    }
+    paymentWindow.opener = null;
     setCheckoutLoading(true);
     setCheckoutError("");
     try {
@@ -86,9 +93,11 @@ export default function Home() {
       });
       const result = await response.json() as { checkoutUrl?: string; error?: string };
       if (!response.ok || !result.checkoutUrl) throw new Error(result.error || "Não foi possível iniciar o pagamento.");
-      window.location.assign(result.checkoutUrl);
+      paymentWindow.location.replace(result.checkoutUrl);
     } catch (error) {
+      paymentWindow.close();
       setCheckoutError(error instanceof Error ? error.message : "Não foi possível iniciar o pagamento.");
+    } finally {
       setCheckoutLoading(false);
     }
   };
@@ -125,7 +134,7 @@ export default function Home() {
 
     {cart.length > 0 && <button className="cartButton" onClick={() => setCartOpen(true)}><span>♡</span> Ver carrinho <b>{cart.length}</b></button>}
 
-    {cartOpen && <div className="cartOverlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCartOpen(false); }}><section className="cartModal" role="dialog" aria-modal="true" aria-labelledby="cart-title"><button className="cartClose" aria-label="Fechar carrinho" onClick={() => setCartOpen(false)}>×</button><p className="eyebrow">SEUS PRESENTES</p><h2 id="cart-title">Carrinho</h2><div className="cartItems">{selectedGifts.map((gift) => <div key={gift.id}>{gift.image ? <Image className="cartThumb" src={giftImage(gift.image, 120, 70)} alt="" width={46} height={46}/> : <span className="cartThumb cartThumbPlaceholder">PIX</span>}<p>{gift.name}{isRealGift(gift.id) && !isTestGift(gift.id) ? <strong>{money(gift.price)}</strong> : <label className="cartGiftAmount">Valor da contribuição<input type="number" min={(isTestGift(gift.id) ? MIN_TEST_GIFT_PRICE : MIN_PLAYFUL_GIFT_PRICE) / 100} step="0.01" value={giftPrice(gift) / 100} onChange={(event) => setGiftAmounts((current) => ({ ...current, [gift.id]: Math.round(Number(event.target.value) * 100) }))} aria-label={`Valor para ${gift.name}`} /></label>}</p><button aria-label={`Remover ${gift.name}`} onClick={() => toggleGift(gift.id)}>×</button></div>)}</div><div className="cartTotal"><span>Total da contribuição</span><strong>{money(cartTotal)}</strong></div>{hasInvalidAmount && <p className="checkoutError" role="alert">Confira o valor mínimo indicado para cada presente.</p>}<label className="checkoutEmail">Seu e-mail<input type="email" required value={payerEmail} onChange={(event) => setPayerEmail(event.target.value)} placeholder="voce@exemplo.com" autoComplete="email" /></label>{TEST_CHECKOUT_ENABLED && <button type="button" className="testEmailButton" onClick={() => setPayerEmail("comprador.teste@example.com")}>USAR E-MAIL DE TESTE</button>}<p className="cartDisclaimer">Você será direcionado ao ambiente seguro do Mercado Pago para concluir o pagamento.</p>{checkoutError && <p className="checkoutError" role="alert">{checkoutError}</p>}<button className="checkoutButton" onClick={startCheckout} disabled={checkoutLoading || !payerEmail || hasInvalidAmount}>{checkoutLoading ? "ABRINDO PAGAMENTO…" : "PAGAR COM MERCADO PAGO"}</button></section></div>}
+    {cartOpen && <div className="cartOverlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCartOpen(false); }}><section className="cartModal" role="dialog" aria-modal="true" aria-labelledby="cart-title"><button className="cartClose" aria-label="Fechar carrinho" onClick={() => setCartOpen(false)}>×</button><p className="eyebrow">SEUS PRESENTES</p><h2 id="cart-title">Carrinho</h2><div className="cartItems">{selectedGifts.map((gift) => <div key={gift.id}>{gift.image ? <Image className="cartThumb" src={giftImage(gift.image, 120, 70)} alt="" width={46} height={46}/> : <span className="cartThumb cartThumbPlaceholder">PIX</span>}<p>{gift.name}{isRealGift(gift.id) && !isTestGift(gift.id) ? <strong>{money(gift.price)}</strong> : <label className="cartGiftAmount">Valor da contribuição<input type="number" min={(isTestGift(gift.id) ? MIN_TEST_GIFT_PRICE : MIN_PLAYFUL_GIFT_PRICE) / 100} step="0.01" value={giftPrice(gift) / 100} onChange={(event) => setGiftAmounts((current) => ({ ...current, [gift.id]: Math.round(Number(event.target.value) * 100) }))} aria-label={`Valor para ${gift.name}`} /></label>}</p><button aria-label={`Remover ${gift.name}`} onClick={() => toggleGift(gift.id)}>×</button></div>)}</div><div className="cartTotal"><span>Total da contribuição</span><strong>{money(cartTotal)}</strong></div>{hasInvalidAmount && <p className="checkoutError" role="alert">Confira o valor mínimo indicado para cada presente.</p>}<label className="checkoutEmail">Seu e-mail<input type="email" required value={payerEmail} onChange={(event) => setPayerEmail(event.target.value)} placeholder="voce@exemplo.com" autoComplete="email" /></label><p className="cartDisclaimer">O Mercado Pago abrirá em uma nova aba para você concluir o pagamento com segurança.</p>{checkoutError && <p className="checkoutError" role="alert">{checkoutError}</p>}<button className="checkoutButton" onClick={startCheckout} disabled={checkoutLoading || !payerEmail || hasInvalidAmount}>{checkoutLoading ? "ABRINDO PAGAMENTO…" : "PAGAR COM MERCADO PAGO"}</button></section></div>}
 
     <footer><div className="monogram">P <i>&amp;</i> R</div><p>01 • 11 • 2026</p><small>Feito com amor para celebrar uma história inesquecível.</small><button onClick={() => go("inicio")}>↑</button></footer>
   </main>;
