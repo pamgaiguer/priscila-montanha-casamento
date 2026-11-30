@@ -41,8 +41,8 @@ export const giftItems = [
   { id: 37, kind: "real", image: "/gifts/spin-mop.jpg", name: "Mop giratório", price: 9900 },
   { id: 38, kind: "real", image: "/gifts/bath-towel-set.jpg", name: "Jogo de toalhas de banho", price: 14990 },
   { id: 41, kind: "real", image: "/gifts/coffee-and-cake.png", name: "Kit de café para a casa nova", price: 4500 },
-  // { id: 39, kind: "symbolic", image: null, name: "Pam Testando se deu certo", price: 50 },
-  // { id: 40, kind: "symbolic", image: null, name: "Pam Testando o webhook", price: 50 },
+  { id: 39, kind: "symbolic", image: null, name: "Pam Testando se deu certo", price: 50 },
+  { id: 40, kind: "symbolic", image: null, name: "Pam Testando o webhook", price: 50 },
 ] as const;
 
 export const isRealGift = (id: number) => giftItems.some((gift) => gift.id === id && gift.kind === "real");
